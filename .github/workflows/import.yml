@@ -16,7 +16,14 @@ jobs:
           set -e
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git clone https://github.com/lidor30/pokedaisy.git src
+          echo "== repo info =="; curl -s https://api.github.com/repos/lidor30/pokedaisy | head -c 1500; echo
+          echo "== search =="; curl -s "https://api.github.com/search/repositories?q=pokedaisy" | grep -E '"full_name"|"private"|"html_url"' | head -20
+          URL=$(curl -s https://api.github.com/repos/lidor30/pokedaisy | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("clone_url",""))')
+          if [ -z "$URL" ]; then
+            URL=$(curl -s "https://api.github.com/search/repositories?q=pokedaisy+in:name" | python3 -c 'import sys,json;d=json.load(sys.stdin);r=[i for i in d.get("items",[]) if not i["fork"]];print(r[0]["clone_url"] if r else "")')
+          fi
+          echo "clone from: $URL"; test -n "$URL"
+          git clone "$URL" src
           cd src
           UP=$(git rev-parse HEAD)
           git checkout --orphan snapshot
