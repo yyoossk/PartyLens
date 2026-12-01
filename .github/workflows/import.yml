@@ -1,0 +1,28 @@
+name: import-pokedaisy
+on:
+  push:
+    branches: [importer]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Import lidor30/pokedaisy into main
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone https://github.com/lidor30/pokedaisy.git src
+          cd src
+          UP=$(git rev-parse HEAD)
+          git checkout --orphan snapshot
+          # GITHUB_TOKEN cannot push workflow files: keep upstream ones under another folder
+          if [ -d .github/workflows ]; then
+            git mv .github/workflows .github/upstream-workflows
+          fi
+          git commit -q -m "PokeDaisy (lidor30/pokedaisy) の取り込み: upstream $UP" -m "元: https://github.com/lidor30/pokedaisy （GPLv3）"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" snapshot:main
